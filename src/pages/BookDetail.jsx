@@ -2,18 +2,11 @@ import React, { useState } from 'react';
 import { books } from '../books.js';
 import { bookHref } from '../hooks.js';
 import BookCard from '../components/BookCard.jsx';
+import Chip from '../components/Chip.jsx';
 import MusicCard, { NO_AUDIO } from '../components/MusicCard.jsx';
 
 const SONG_FILTER = 'song';
 const MAX_LENGTH = 100;
-
-function Chip({ active = false, children, ...props }) {
-  return (
-    <button className={active ? 'chip chip--active' : 'chip'} type="button" aria-pressed={active} {...props}>
-      {children}
-    </button>
-  );
-}
 
 function ReviewCard({ review, latest = false }) {
   const [open, setOpen] = useState(Boolean(review.mine));
@@ -114,7 +107,7 @@ export default function BookDetail({ book, read, reviews, onWrite, onSubmit }) {
     .filter((review) => read || !review.spoiler)
     .filter((review) => filter !== SONG_FILTER || review.song);
   const playlist = reviews.filter((review) => review.song && !review.spoiler).slice(0, 3);
-  const others = books.filter((other) => other.id !== book.id);
+  const others = books.filter((other) => other.id !== book.id).slice(0, 4);
 
   const writeButton = (variant) => (
     <button className={`btn btn--${variant}`} data-ix="BD-04" type="button" onClick={onWrite}>내 한 줄 남기기</button>
@@ -190,7 +183,11 @@ export default function BookDetail({ book, read, reviews, onWrite, onSubmit }) {
           {read && <ComposeForm onSubmit={onSubmit} />}
 
           <div className="reader-lines">
-            {visible.length === 0 && <p className="reader-lines__empty">곡이 있는 한 줄이 아직 없어요.</p>}
+            {visible.length === 0 && (
+              <p className="reader-lines__empty">
+                {filter === SONG_FILTER ? '곡이 있는 한 줄이 아직 없어요.' : '아직 남겨진 한 줄이 없어요. 첫 한 줄을 남겨볼까요?'}
+              </p>
+            )}
             {visible.map((review, index) => (
               <ReviewCard
                 key={review.id}

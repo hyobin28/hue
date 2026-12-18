@@ -39,7 +39,6 @@ export default function App() {
     const target = route.anchor && document.getElementById(route.anchor);
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
-    if (route.anchor === 'books' && query) document.getElementById('book-search')?.focus({ preventScroll: true });
   }, [hash]);
 
   // 방금 남긴 한 줄로 포커스를 옮깁니다.
@@ -90,7 +89,7 @@ export default function App() {
           onSubmit={saveReview}
         />
       ) : (
-        <Home query={query} onQueryChange={setQuery} onReset={() => setQuery('')} />
+        <Home query={query} savedReviews={savedReviews} onReset={() => setQuery('')} />
       )}
       <Footer />
       <WriteModal

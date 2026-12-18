@@ -4,13 +4,21 @@ import cover3 from '../assets/book-03.jpg';
 import cover4 from '../assets/book-04.jpg';
 import cover5 from '../assets/book-05.jpg';
 
-// price: 정가를 알고 있는 책만 채워 두었어요. 비어 있으면 가격 줄은 숨겨집니다.
-// 모든 감상·곡·키워드는 예시 데이터입니다.
-export const books = [
+import catalog from './data/catalog.js';
+
+// 이 파일이 화면의 도서 데이터 한 곳입니다. 홈·검색·장르 필터·상세 페이지가 모두 `books`를 씁니다.
+// - 직접 만든 책 5권(seed)과 확장 도서 목록(data/catalog.js)을 합칩니다.
+// - genre: 홈 베스트셀러의 장르 필터가 이 값으로 칩을 만듭니다.
+// - publisher: 알라딘 도서 정보에서 확인한 출판사예요.
+// - price: 정가를 알고 있는 책만 채워 두었어요. 비어 있으면 가격 줄은 숨겨집니다.
+// - 모든 감상·곡·키워드는 예시 데이터이고, 감상마다 example: true가 붙어 있어요.
+const seed = [
   {
     id: 'mosun',
     title: '모순',
     author: '양귀자',
+    publisher: '쓰다',
+    genre: '소설',
     description: '당연하다고 믿던 삶을 다시 들여다보고 싶을 때',
     cover: cover1,
     keywords: ['선택', '삶', '후회'],
@@ -30,6 +38,8 @@ export const books = [
     id: 'seneca',
     title: '세네카 오늘을 빼앗기고 있는 당신에게',
     author: '세네카',
+    publisher: '논픽션',
+    genre: '인문',
     description: '바쁜 하루에서 내 시간을 되찾고 싶을 때',
     cover: cover2,
     keywords: ['시간', '여유', '다짐'],
@@ -49,6 +59,8 @@ export const books = [
     id: 'aquarium',
     title: '수족관',
     author: '유래혁',
+    publisher: '포스터샵',
+    genre: '소설',
     description: '오래 머문 곳을 벗어나 넓은 바다를 꿈꾸고 싶을 때',
     cover: cover3,
     keywords: ['여름', '바다', '떠남'],
@@ -68,6 +80,8 @@ export const books = [
     id: 'brahms',
     title: '브람스를 좋아하세요...',
     author: '프랑수아즈 사강',
+    publisher: '민음사',
+    genre: '소설',
     description: '익숙한 사랑이 문득 낯설게 느껴질 때',
     cover: cover4,
     keywords: ['사랑', '익숙함', '망설임'],
@@ -87,6 +101,8 @@ export const books = [
     id: 'relations',
     title: '인간관계론',
     author: '데일 카네기',
+    publisher: '현대지성',
+    genre: '인문',
     description: '사람과의 대화를 다시 배우고 싶을 때',
     cover: cover5,
     price: '11,500원',
@@ -114,6 +130,40 @@ export const books = [
     ],
   },
 ];
+
+// 표지: 확장 도서는 assets/books/<id>.jpg
+const covers = import.meta.glob('../assets/books/*.jpg', { eager: true, import: 'default' });
+const withCover = (book) => ({ ...book, cover: covers[`../assets/books/${book.id}.jpg`] });
+
+// 베스트셀러 순위는 화면 확인용 임시 데이터입니다. 실제 판매 순위가 아니에요.
+// 앞에서부터 1위이고, 여기에 없는 책은 맨 뒤에 붙습니다.
+const RANKING = [
+  'mosun', 'seneca', 'aquarium', 'brahms', 'relations',
+  'vegetarian', 'temperature', 'sapiens', 'rich-dad', 'yoondongju',
+  'farewell', 'tteokbokki', 'guns', 'money-nature', 'pulkkot',
+  'human-acts', 'ordinary', 'justice', 'nudge', 'longing',
+  'convenience', 'travel', 'selfish-gene', 'psychology-money', 'your-name',
+  'dallergut', 'not-my-life', 'cosmos', 'one-thing', 'seoul-si',
+  'almond', 'ramen', 'mans-search', 'zero-to-one', 'azalea',
+  'pachinko', 'breath', 'originals', 'radiance', 'kimjiyoung',
+  'seulah', 'cursed-rabbit', 'shoko', 'life-before-us',
+];
+
+const rankOf = (id) => {
+  const index = RANKING.indexOf(id);
+  return index === -1 ? RANKING.length : index;
+};
+
+export const books = [
+  ...seed.map((book) => ({ ...book, reviews: book.reviews.map((review) => ({ ...review, example: true })) })),
+  ...catalog.map(withCover),
+]
+  .sort((a, b) => rankOf(a.id) - rankOf(b.id))
+  .map((book, index) => ({ ...book, rank: index + 1 }));
+
+// 장르 칩의 순서입니다. 책이 없는 장르는 칩이 만들어지지 않아요.
+const GENRE_ORDER = ['소설', '에세이', '시', '인문', '경제·경영'];
+export const genres = GENRE_ORDER.filter((genre) => books.some((book) => book.genre === genre));
 
 export const bookById = (id) => books.find((book) => book.id === id);
 
