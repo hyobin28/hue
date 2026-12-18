@@ -59,13 +59,24 @@
   --radius-16: 16px;
   --radius-full: 9999px;
 
+  /* ----- Spacing scale ----- */
+  --space-4: 4px;  --space-8: 8px;  --space-12: 12px; --space-16: 16px; --space-24: 24px;
+  --space-32: 32px; --space-40: 40px; --space-56: 56px; --space-80: 80px;
+
+  /* ----- Layout: 모든 섹션이 .container의 좌우 여백(--gutter)을 함께 씁니다 ----- */
   --container: 1504px;
-  --gutter: 32px;
+  /* 데스크톱은 화면 폭의 약 9%(최소 80px, 최대 160px), 좁은 화면은 아래 미디어쿼리에서 고정값 */
+  --gutter: clamp(var(--space-80), 9vw, 160px);
 
   /* ----- Typography: UI = Pretendard, 독자의 한 줄 = Gowun Batang ----- */
   --font: "Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   --font-serif: "Gowun Batang", "Noto Serif KR", "Batang", serif;
+
+  /* Display: H1보다 한 단계 위, 섹션 타이틀용 (Bold 700) */
+  --display-size: 80px;
+  --display-line: 88px;
+  --display-tracking: -2px;
 }
 
 /* ---------- Reset ---------- */
@@ -658,6 +669,7 @@ body:has(.write[open]) { overflow: hidden; }
    Responsive
    ========================================================== */
 @media (max-width: 1280px) {
+  :root { --gutter: var(--space-40); }
   .header__search-form { position: static; transform: none; width: min(100%, 360px); margin-inline: auto; flex: 1 1 280px; }
   .header__search-form.search { width: auto; }
   .hero { gap: 40px; }
@@ -695,6 +707,7 @@ body:has(.write[open]) { overflow: hidden; }
 }
 
 @media (max-width: 600px) {
+  :root { --display-size: 40px; --display-line: 48px; --display-tracking: -1px; }
   body { font-size: 14px; }
 
   /* Header: 홈 = [HUE · 검색 · 메뉴], 상세 = [‹ · HUE · 메뉴] */
