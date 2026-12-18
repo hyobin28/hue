@@ -1,8 +1,16 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import searchIcon from '../../assets/icon-search.svg';
 import SearchBar from './SearchBar.jsx';
 
 export default function Header({ isDetail, query, onQueryChange, onSearch, menuOpen, onMenuChange }) {
+  // 모바일에서는 검색창이 접혀 있다가, 돋보기를 누르면 헤더 아래로 펼쳐집니다.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef(null);
+
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus();
+  }, [searchOpen]);
+
   return (
     <header className="header">
       <div className="header__inner container">
@@ -16,18 +24,32 @@ export default function Header({ isDetail, query, onQueryChange, onSearch, menuO
           <a href="#store">공간 안내</a>
         </nav>
         <SearchBar
-          className="header__search-form"
+          id="header-search"
+          className={searchOpen ? 'header__search-form header__search-form--open' : 'header__search-form'}
           ix="HD-03"
           label="상단 책 검색"
+          placeholder="어떤 책을 찾고 있나요?"
           value={query}
           onChange={onQueryChange}
-          onSearch={onSearch}
+          onSearch={(value) => {
+            setSearchOpen(false);
+            onSearch(value);
+          }}
+          inputRef={searchInput}
         />
         <div className="header__actions">
           {!isDetail && (
-            <a className="header__search" href="#books" aria-label="책 검색" data-ix="HD-05">
+            <button
+              className="header__search"
+              data-ix="HD-05"
+              type="button"
+              aria-label="책 검색"
+              aria-controls="header-search"
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen((open) => !open)}
+            >
               <img src={searchIcon} alt="" width="24" height="24" />
-            </a>
+            </button>
           )}
           <button
             className="menu-toggle"

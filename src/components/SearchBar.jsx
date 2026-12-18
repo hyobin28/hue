@@ -1,7 +1,7 @@
 import React from 'react';
 import searchIcon from '../../assets/icon-search.svg';
 
-export default function SearchBar({ id, ix, className = '', label, value, onChange, onSearch, inputRef }) {
+export default function SearchBar({ id, ix, className = '', label, value, placeholder, onChange, onSearch, inputRef }) {
   return (
     <form
       className={`search ${className}`}
@@ -17,12 +17,12 @@ export default function SearchBar({ id, ix, className = '', label, value, onChan
         ref={inputRef}
         id={id}
         type="search"
-        placeholder="제목 또는 저자 검색"
-        aria-label="제목 또는 저자 검색"
+        placeholder={placeholder}
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      <button type="submit" aria-label="검색">
+      <button type="submit" aria-label={label}>
         <img src={searchIcon} alt="" width="24" height="24" />
       </button>
     </form>
