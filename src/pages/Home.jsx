@@ -1,15 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { books, genres as bookGenres, featuredBook, readerPicks } from '../books.js';
-import { bookHref, useMediaQuery } from '../hooks.js';
+import { books, genres as bookGenres, matchesQuery, normalizeQuery } from '../books.js';
+import { afterglowFeed } from '../data/afterglows.js';
+import { useMediaQuery } from '../hooks.js';
 import arrowIcon from '../../assets/icon-arrow.svg';
 import heroDesktop from '../../assets/hero-desktop.jpg';
 import heroMobile from '../../assets/hero-mobile.png';
-import storeDesktop from '../../assets/store.jpg';
-import storeMobile from '../../assets/store-mobile.png';
 import Chip from '../components/Chip.jsx';
 import BestsellerCard from '../components/BestsellerCard.jsx';
 import { ArrowIcon } from '../components/icons.jsx';
-import MusicCard from '../components/MusicCard.jsx';
+import SectionHead from '../components/SectionHead.jsx';
+import Pager from '../components/Pager.jsx';
+import AfterglowCard, { toneAt } from '../components/AfterglowCard.jsx';
+import AfterglowCta from '../components/AfterglowCta.jsx';
+import YourHue from '../components/YourHue.jsx';
+import VisitHue from '../components/VisitHue.jsx';
 
 function Hero() {
   return (
@@ -33,6 +37,7 @@ function Hero() {
 }
 
 const ALL = '전체';
+const TOP_RANK = 20;
 
 // 베스트셀러: 5권씩 넘겨보는 캐러셀 (태블릿 폭에서는 2권씩, 모바일은 2열 × 2줄로 4권씩)
 // 장르 칩과 헤더 검색(query)이 함께 적용됩니다. 순위는 선택한 장르 안에서 1위부터 다시 매깁니다.
@@ -44,15 +49,18 @@ function Bestsellers({ query, savedReviews, onReset, sectionRef }) {
   const [page, setPage] = useState(0);
 
   const genres = [ALL, ...bookGenres];
-  const term = query.trim().normalize().toLowerCase();
+  const term = normalizeQuery(query);
   // 순위는 선택한 장르 안에서 1위부터 다시 매깁니다. 검색은 순위를 바꾸지 않아요.
+  // 둘러볼 때는 각 섹션 20위까지만 보여주고, 검색할 때는 20위 밖의 책도 찾을 수 있게 전체에서 찾습니다.
   const matches = books
     .filter((book) => genre === ALL || book.genre === genre)
     .map((book, index) => ({ book, rank: index + 1 }))
-    .filter(({ book }) => `${book.title} ${book.author} ${book.publisher ?? ''}`.normalize().toLowerCase().includes(term));
+    .filter(({ rank }) => Boolean(term) || rank <= TOP_RANK)
+    .filter(({ book }) => matchesQuery(book, term));
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const current = Math.min(page, pages - 1);
-  const visible = matches.slice(current * pageSize, current * pageSize + pageSize);
+  // 페이지 단위로 묶어 한 줄 트랙에 모두 놓고 옆으로 밀어서 넘깁니다 (AFTERGLOWS와 같은 방식)
+  const groups = Array.from({ length: pages }, (_, index) => matches.slice(index * pageSize, (index + 1) * pageSize));
 
   useEffect(() => setPage(0), [query]);
 
@@ -74,17 +82,13 @@ function Bestsellers({ query, savedReviews, onReset, sectionRef }) {
 
   return (
     <section className="section" id="books" ref={sectionRef} aria-labelledby="books-title">
-      <div className="container section__inner books">
-        <div className="books__head">
-          <h2 className="books__title" id="books-title" lang="en">BESTSELLERS</h2>
-          <div className="books__sub">
-            <p>많은 사람이 읽은 책에는 어떤 여운이 남아 있을까요?</p>
-            <button className="books__all" data-ix="HM-03" type="button" onClick={reset}>
-              <span>전체 보기</span>
-              <ArrowIcon />
-            </button>
-          </div>
-        </div>
+      <div className="container section__inner section__inner--display">
+        <SectionHead id="books-title" title="BESTSELLERS" description="많은 사람이 읽은 책에는 어떤 여운이 남아 있을까요?">
+          <button className="books__all" data-ix="HM-03" type="button" onClick={reset}>
+            <span>전체 보기</span>
+            <ArrowIcon />
+          </button>
+        </SectionHead>
         <div className="books__filterbar">
           <div className="chips" data-ix="HM-09" role="group" aria-label="장르 선택">
             {genres.map((name) => (
@@ -93,148 +97,69 @@ function Bestsellers({ query, savedReviews, onReset, sectionRef }) {
           </div>
           <p className="books__status" role="status">{filtering && status}</p>
         </div>
-        <div className="rank-row">
-          {visible.map(({ book, rank }) => {
-            const reviews = [...(savedReviews[book.id] ?? []), ...book.reviews];
-            return (
-              <BestsellerCard
-                key={book.id}
-                book={book}
-                rank={rank}
-                reviewCount={reviews.length}
-                songCount={reviews.filter((review) => review.song).length}
-                ix="HM-05"
-              />
-            );
-          })}
-        </div>
-        {pages > 1 && (
-          <div className="pager" data-ix="HM-04">
-            <button
-              className="pager__btn"
-              type="button"
-              aria-label="이전 책"
-              disabled={current === 0}
-              onClick={() => setPage(current - 1)}
-            >
-              <ArrowIcon direction="prev" />
-            </button>
-            <span className="pager__text" aria-live="polite">
-              {current + 1} / {pages}
-            </span>
-            <button
-              className="pager__btn"
-              type="button"
-              aria-label="다음 책"
-              disabled={current === pages - 1}
-              onClick={() => setPage(current + 1)}
-            >
-              <ArrowIcon />
-            </button>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function ReaderReviews() {
-  return (
-    <section className="section section--plain" id="readers">
-      <div className="container section__inner">
-        <div className="section__head">
-          <h2>휴에 남은 여운</h2>
-          <p>책을 덮고 남은 한 줄과, 그때 떠오른 곡을 만나보세요.</p>
-        </div>
-        <div className="review-grid">
-          {readerPicks.map((book) => {
-            const [review] = book.reviews;
-            return (
-              <article className="review-card" key={book.id}>
-                <p className="review-card__book">{book.title}</p>
-                <blockquote>“{review.quote}”</blockquote>
-                {review.song && <MusicCard song={review.song} />}
-                <a className="link-underline" href={bookHref(book.id)} data-ix="HM-06">이 책의 한 줄 더 보기 →</a>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function TodaysBook() {
-  const book = featuredBook;
-  return (
-    <section className="section section--alt" id="today">
-      <div className="container section__inner">
-        <div className="section__head section__head--between">
-          <div>
-            <h2>오늘의 책</h2>
-            <p>같은 책을 읽은 사람들이 남긴 감상입니다.</p>
-          </div>
-          <a className="link-underline" href="#books" data-ix="HM-08">책 목록으로 ↑</a>
-        </div>
-        <div className="today">
-          <aside className="today__aside" aria-label="오늘의 책" data-ix="HM-07">
-            <a className="today__cover" href={bookHref(book.id)} aria-label={`${book.title} 보러 가기`}>
-              <img src={book.cover} alt={`${book.title} 표지`} />
-            </a>
-            <div className="today__info">
-              <p>{book.author}</p>
-              <h3><a href={bookHref(book.id)}>{book.title}</a></h3>
-            </div>
-            <a className="btn btn--primary" href={bookHref(book.id)}>
-              책 둘러보기
-              <img src={arrowIcon} alt="" width="20" height="20" />
-            </a>
-          </aside>
-          <div className="today__list">
-            <h3>독자들의 한 줄</h3>
-            {book.reviews.filter((review) => !review.spoiler).slice(0, 3).map((review) => (
-              <article className="line-card" key={review.id}>
-                <blockquote>“{review.quote}”</blockquote>
-                {review.song && <MusicCard song={review.song} />}
-              </article>
+        <div className="rank-viewport">
+          <div className="rank-track" key={`${genre}|${term}`} style={{ '--page': current }}>
+            {groups.map((group, index) => (
+              <div className="rank-row" key={index} inert={index !== current}>
+                {group.map(({ book, rank }) => {
+                  const reviews = [...(savedReviews[book.id] ?? []), ...book.reviews];
+                  return (
+                    <BestsellerCard
+                      key={book.id}
+                      book={book}
+                      rank={rank}
+                      reviewCount={reviews.length}
+                      songCount={reviews.filter((review) => review.song).length}
+                      ix="HM-05"
+                    />
+                  );
+                })}
+              </div>
             ))}
           </div>
         </div>
+        <Pager current={current} pages={pages} onChange={setPage} label="책" ix="HM-04" />
       </div>
     </section>
   );
 }
 
-function Store() {
+// AFTERGLOWS: 독자 한 사람의 한 줄과 곡을 카드 하나로 보여주는 캐러셀 (데스크톱 3장, 태블릿 2장, 모바일 1장)
+// 최신 여운 11개 뒤에 "전체 보기" 유도 카드가 붙습니다.
+const AFTERGLOW_LIMIT = 11;
+
+function Afterglows() {
+  const wide = useMediaQuery('(min-width: 1281px)');
+  const compact = useMediaQuery('(max-width: 600px)');
+  const pageSize = compact ? 1 : wide ? 3 : 2;
+  const [page, setPage] = useState(0);
+
+  const feed = afterglowFeed(AFTERGLOW_LIMIT);
+  const slots = [...feed, { cta: true }];
+  const pages = Math.ceil(slots.length / pageSize);
+  const current = Math.min(page, pages - 1);
+  const first = current * pageSize;
+
+  // 상세 페이지 · 전체 보기 페이지는 아직 없어서 연결하지 않습니다. 생기면 여기서 이동을 붙이세요.
+  const openBook = () => {};
+  const openAll = () => {};
+
   return (
-    <section className="section section--plain" id="store">
-      <div className="container section__inner">
-        <div className="section__head">
-          <h2>휴 서점에서 머무는 시간</h2>
-          <p>책 옆에서 한 줄을 읽고, 곡을 듣는 공간</p>
-        </div>
-        <div className="store">
-          <figure className="store__figure">
-            <picture>
-              <source media="(max-width: 600px)" srcSet={storeMobile} />
-              <img src={storeDesktop} alt="휴 서점에서 책과 함께 음악을 들을 수 있는 자리" />
-            </picture>
-          </figure>
-          <div className="store__card">
-            <p className="store__meta">매장 이용 안내</p>
-            <h3>서가에서 골라, 자리에서 듣기</h3>
-            <ol className="store__steps">
-              <li>진열대에서 마음에 드는 책을 골라보세요.</li>
-              <li>휴대폰으로 책 띠지의 QR을 찍어보세요.</li>
-              <li>독자의 한 줄을 읽고, 함께 남긴 곡부터 책별 플레이리스트를 들어보세요.</li>
-            </ol>
-            <p className="store__desc">
-              매장에서 만난 책, 집에서도 다시 들어보세요.<br />
-              책의 QR을 스캔하면 그 책의 감상과 곡을 다시 만날 수 있어요.
-            </p>
-            <p className="store__visit">방문 안내 (예시) · 서울 성동구 성수동 · 화–일 12:00–20:00</p>
+    <section className="section section--plain" id="readers" aria-labelledby="afterglows-title">
+      <div className="container section__inner section__inner--display">
+        <SectionHead id="afterglows-title" title="AFTERGLOWS" description="당신이 읽은 책은 다른 사람에게 어떻게 남았을까요?" />
+        {/* 모든 카드를 한 줄 트랙에 두고 옆으로 넘깁니다. 가장 큰 카드를 기준으로 높이가 정해져서 페이지를 넘겨도 높이가 바뀌지 않아요. */}
+        <div className="afterglow-viewport">
+          <div className="afterglow-row" style={{ '--per': pageSize, '--page': current }}>
+            {slots.map((slot, index) => {
+              const shown = index >= first && index < first + pageSize;
+              return slot.cta
+                ? <AfterglowCta key="cta" onViewAll={openAll} inert={!shown} />
+                : <AfterglowCard key={slot.id} item={slot} tone={toneAt(index)} onMore={openBook} inert={!shown} />;
+            })}
           </div>
         </div>
+        <Pager current={current} pages={pages} onChange={setPage} label="여운" ix="HM-12" />
       </div>
     </section>
   );
@@ -247,9 +172,9 @@ export default function Home({ query, savedReviews, onReset }) {
     <main>
       <Hero />
       <Bestsellers query={query} savedReviews={savedReviews} onReset={onReset} sectionRef={shelfRef} />
-      <ReaderReviews />
-      <TodaysBook />
-      <Store />
+      <Afterglows />
+      <YourHue />
+      <VisitHue />
     </main>
   );
 }
