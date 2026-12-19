@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { bookById } from './books.js';
+import { books, bookById, matchesQuery, normalizeQuery } from './books.js';
 import { bookHref, parseHash, useHash } from './hooks.js';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
@@ -63,7 +63,21 @@ export default function App() {
     if (!read) window.location.hash = bookHref(book.id, true);
   }
 
+  // 후보를 고르면 그 책의 상세 페이지로 이동합니다.
+  function openBook(id) {
+    setQuery('');
+    window.location.hash = bookHref(id);
+  }
+
+  // 검색을 제출했을 때, 맞는 책이 딱 한 권이면 그 책의 상세 페이지로 이동합니다.
+  // 여러 권이면 베스트셀러 목록에서 결과를 고르고, 없으면 목록에 안내를 보여줍니다.
   function search(value) {
+    const term = normalizeQuery(value);
+    const found = term ? books.filter((item) => matchesQuery(item, term)) : [];
+    if (found.length === 1) {
+      openBook(found[0].id);
+      return;
+    }
     setQuery(value);
     if (route.page === 'home') document.getElementById('books')?.scrollIntoView();
     else window.location.hash = 'books';
@@ -76,6 +90,7 @@ export default function App() {
         query={query}
         onQueryChange={setQuery}
         onSearch={search}
+        onOpenBook={openBook}
         menuOpen={menuOpen}
         onMenuChange={setMenuOpen}
       />
