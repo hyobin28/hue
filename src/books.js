@@ -167,8 +167,9 @@ export const genres = GENRE_ORDER.filter((genre) => books.some((book) => book.ge
 
 export const bookById = (id) => books.find((book) => book.id === id);
 
-// 홈 · 오늘의 책
-export const featuredBook = bookById('relations');
+// 제목·저자·출판사 검색 (헤더 검색과 베스트셀러 목록이 함께 씁니다)
+export const normalizeQuery = (value) => value.trim().normalize().toLowerCase();
+export const matchesQuery = (book, term) =>
+  `${book.title} ${book.author} ${book.publisher ?? ''}`.normalize().toLowerCase().includes(term);
 
-// 홈 · 휴에 남은 여운 (책마다 첫 번째 감상을 보여줍니다)
-export const readerPicks = ['mosun', 'aquarium', 'brahms'].map(bookById);
+
